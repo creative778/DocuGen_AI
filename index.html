@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocuGen AI - Code Documentation Generator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+    <style>
+        :root {
+            --primary-color: #6366f1;
+            --secondary-color: #8b5cf6;
+            --dark-bg: #0f172a;
+            --card-bg: #1e293b;
+            --text-light: #e2e8f0;
+            --border-color: #334155;
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: var(--text-light);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        .navbar {
+            background-color: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            color: var(--primary-color);
+            font-size: 1.5rem;
+        }
+
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 1.5rem;
+        }
+
+        .card-header {
+            background-color: rgba(99, 102, 241, 0.1);
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--secondary-color);
+            border-color: var(--secondary-color);
+            transform: translateY(-2px);
+        }
+
+        .code-input {
+            background-color: #0d1117;
+            border: 1px solid var(--border-color);
+            color: #c9d1d9;
+            font-family: 'Fira Code', 'Courier New', monospace;
+            min-height: 300px;
+            border-radius: 8px;
+            padding: 1rem;
+        }
+
+        .doc-output {
+            background-color: #0d1117;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+            min-height: 400px;
+            white-space: pre-wrap;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .language-selector {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .lang-badge {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            background-color: rgba(99, 102, 241, 0.1);
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .lang-badge.active {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .lang-badge:hover {
+            transform: translateY(-2px);
+        }
+
+        .feature-card {
+            text-align: center;
+            padding: 1.5rem;
+            height: 100%;
+        }
+
+        .feature-icon {
+            font-size: 2.5rem;
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+        }
+
+        .status-ready {
+            background-color: #10b981;
+        }
+
+        .status-processing {
+            background-color: #f59e0b;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .tab-content {
+            margin-top: 1rem;
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            display: none;
+        }
+
+        .loading-content {
+            text-align: center;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 6px solid rgba(99, 102, 241, 0.2);
+            border-top: 6px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .doc-template {
+            background-color: rgba(139, 92, 246, 0.1);
+            border-left: 4px solid var(--secondary-color);
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .settings-panel {
+            background-color: rgba(99, 102, 241, 0.05);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <h4>Generating Documentation...</h4>
+            <p class="text-muted">Our AI is analyzing your code and creating comprehensive documentation</p>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="navbar navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-file-code"></i> DocuGen AI
+            </a>
+            <div class="d-flex align-items-center">
+                <span class="status-indicator status-ready"></span>
+                <span class="me-3">Ready</span>
+                <button class="btn btn-outline-light btn-sm" id="settingsBtn">
+                    <i class="fas fa-cog"></i> Settings
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Header Section -->
+        <div class="row mb-4">
+            <div class="col-12 text-center">
+                <h1 class="display-4 fw-bold mb-3">AI-Powered Code Documentation Generator</h1>
+                <p class="lead text-muted">Transform your code into comprehensive, professional documentation in seconds</p>
+            </div>
+        </div>
+
+        <!-- Features Section -->
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="card feature-card h-100">
+                    <div class="feature-icon">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <h5>AI Analysis</h5>
+                    <p class="text-muted small">Advanced code understanding with context-aware documentation</p>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card feature-card h-100">
+                    <div class="feature-icon">
+                        <i class="fas fa-language"></i>
+                    </div>
+                    <h5>Multi-Language</h5>
+                    <p class="text-muted small">Support for 20+ programming languages and frameworks</p>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card feature-card h-100">
+                    <div class="feature-icon">
+                        <i class="fas fa-file-export"></i>
+                    </div>
+                    <h5>Multiple Formats</h5>
+                    <p class="text-muted small">Export to Markdown, HTML, PDF and popular documentation formats</p>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card feature-card h-100">
+                    <div class="feature-icon">
+                        <i class="fas fa-code-branch"></i>
+                    </div>
+                    <h5>Git Integration</h5>
+                    <p class="text-muted small">Direct integration with GitHub repositories for seamless workflow</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Panel (Hidden by default) -->
+        <div class="card settings-panel" id="settingsPanel" style="display: none;">
+            <div class="card-body">
+                <h5 class="card-title">
+                    <i class="fas fa-cog"></i> Documentation Settings
+                </h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="docStyle" class="form-label">Documentation Style</label>
+                            <select class="form-select" id="docStyle">
+                                <option value="comprehensive">Comprehensive (Detailed)</option>
+                                <option value="concise">Concise (Brief)</option>
+                                <option value="api">API-focused</option>
+                                <option value="tutorial">Tutorial Style</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="outputFormat" class="form-label">Default Output Format</label>
+                            <select class="form-select" id="outputFormat">
+                                <option value="markdown">Markdown</option>
+                                <option value="html">HTML</option>
+                                <option value="pdf">PDF</option>
+                                <option value="docx">Word Document</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="includeExamples" checked>
+                            <label class="form-check-label" for="includeExamples">
+                                Include Code Examples
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="includeDiagrams" checked>
+                            <label class="form-check-label" for="includeDiagrams">
+                                Generate Architecture Diagrams
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="row">
+            <!-- Code Input Section -->
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="fas fa-code"></i> Code Input</span>
+                        <button class="btn btn-sm btn-outline-light" id="clearCode">
+                            <i class="fas fa-eraser"></i> Clear
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <!-- Language Selector -->
+                        <div class="language-selector">
+                            <div class="lang-badge active" data-lang="javascript">JavaScript</div>
+                            <div class="lang-badge" data-lang="python">Python</div>
+                            <div class="lang-badge" data-lang="java">Java</div>
+                            <div class="lang-badge" data-lang="cpp">C++</div>
+                            <div class="lang-badge" data-lang="typescript">TypeScript</div>
+                            <div class="lang-badge" data-lang="go">Go</div>
+                        </div>
+
+                        <!-- Code Input Area -->
+                        <textarea class="code-input w-100" id="codeInput" placeholder="Paste your code here or use the sample button to see an example..."></textarea>
+                        
+                        <!-- Action Buttons -->
+                        <div class="d-flex gap-2 mt-3">
+                            <button class="btn btn-primary" id="generateDoc">
+                                <i class="fas fa-magic"></i> Generate Documentation
+                            </button>
+                            <button class="btn btn-outline-secondary" id="loadSample">
+                                <i class="fas fa-lightbulb"></i> Load Sample
+                            </button>
+                            <button class="btn btn-outline-secondary" id="uploadFile">
+                                <i class="fas fa-upload"></i> Upload File
+                            </button>
+                            <input type="file" id="fileInput" style="display: none;" accept=".js,.py,.java,.cpp,.ts,.go">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Documentation Output Section -->
+            <div class="col-lg-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="fas fa-file-alt"></i> Generated Documentation</span>
+                        <div>
+                            <button class="btn btn-sm btn-outline-light" id="copyDoc">
+                                <i class="fas fa-copy"></i> Copy
+                            </button>
+                            <button class="btn btn-sm btn-outline-light" id="downloadDoc">
+                                <i class="fas fa-download"></i> Download
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <!-- Tabs for different output formats -->
+                        <ul class="nav nav-tabs" id="outputTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="preview-tab" data-bs-toggle="tab" data-bs-target="#preview" type="button" role="tab">Preview</button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="markdown-tab" data-bs-toggle="tab" data-bs-target="#markdown" type="button" role="tab">Markdown</button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="html-tab" data-bs-toggle="tab" data-bs-target="#html" type="button" role="tab">HTML</button>
+                            </li>
+                        </ul>
+
+                        <!-- Tab Content -->
+                        <div class="tab-content" id="outputTabContent">
+                            <div class="tab-pane fade show active" id="preview" role="tabpanel">
+                                <div class="doc-output" id="previewOutput">
+                                    <div class="doc-template">
+                                        <h4>Welcome to DocuGen AI</h4>
+                                        <p>Your generated documentation will appear here. Try pasting code in the input area and clicking "Generate Documentation" to see the magic happen!</p>
+                                        <p>Features include:</p>
+                                        <ul>
+                                            <li>Function and class descriptions</li>
+                                            <li>Parameter and return value documentation</li>
+                                            <li>Usage examples</li>
+                                            <li>Code architecture insights</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tab-pane fade" id="markdown" role="tabpanel">
+                                <div class="doc-output" id="markdownOutput">
+                                    <p class="text-muted">Markdown output will appear here after generating documentation...</p>
+                                </div>
+                            </div>
+                            <div class="tab-pane fade" id="html" role="tabpanel">
+                                <div class="doc-output" id="htmlOutput">
+                                    <p class="text-muted">HTML output will appear here after generating documentation...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Section -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <span><i class="fas fa-history"></i> Documentation History</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-dark table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Language</th>
+                                        <th>File Name</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="historyTable">
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted">No documentation history yet. Generate your first documentation to see it here!</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="text-center py-4 mt-5 border-top border-secondary">
+        <p>&copy; 2025 DocuGen AI. Built with ❤️ for developers.</p>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+    <script>
+        // Application State
+        let currentLanguage = 'javascript';
+        let documentationHistory = [];
+        
+        // DOM Elements
+        const codeInput = document.getElementById('codeInput');
+        const generateDocBtn = document.getElementById('generateDoc');
+        const clearCodeBtn = document.getElementById('clearCode');
+        const loadSampleBtn = document.getElementById('loadSample');
+        const uploadFileBtn = document.getElementById('uploadFile');
+        const fileInput = document.getElementById('fileInput');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const settingsPanel = document.getElementById('settingsPanel');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const copyDocBtn = document.getElementById('copyDoc');
+        const downloadDocBtn = document.getElementById('downloadDoc');
+        const historyTable = document.getElementById('historyTable');
+        
+        // Sample code for different languages
+        const sampleCode = {
+            javascript: `/**
+ * Calculates the factorial of a number
+ * @param {number} n - The number to calculate factorial for
+ * @returns {number} The factorial of n
+ */
+function factorial(n) {
+    if (n <= 1) return 1;
+    return n * factorial(n - 1);
+}
+
+/**
+ * Validates user input
+ * @param {string} input - User input to validate
+ * @returns {boolean} True if valid, false otherwise
+ */
+function validateInput(input) {
+    return input.trim() !== '' && !isNaN(input);
+}
+
+class Calculator {
+    constructor() {
+        this.history = [];
+    }
+    
+    add(a, b) {
+        const result = a + b;
+        this.history.push(\`\${a} + \${b} = \${result}\`);
+        return result;
+    }
+}`,
+            python: `class DataProcessor:
+    """
+    A class for processing and analyzing data
+    """
+    
+    def __init__(self, data_source):
+        """
+        Initialize the DataProcessor with a data source
+        
+        Args:
+            data_source (str): Path to the data file
+        """
+        self.data_source = data_source
+        self.data = []
+    
+    def load_data(self):
+        """
+        Load data from the specified source
+        """
+        # Implementation would go here
+        pass
+    
+    def process_data(self, filter_func=None):
+        """
+        Process the loaded data
+        
+        Args:
+            filter_func (function, optional): Function to filter data
+            
+        Returns:
+            list: Processed data
+        """
+        if filter_func:
+            return [item for item in self.data if filter_func(item)]
+        return self.data`,
+            
+            java: `/**
+ * Utility class for string operations
+ */
+public class StringUtils {
+    
+    /**
+     * Checks if a string is null or empty
+     * 
+     * @param str the string to check
+     * @return true if the string is null or empty
+     */
+    public static boolean isNullOrEmpty(String str) {
+        return str == null || str.isEmpty();
+    }
+    
+    /**
+     * Reverses a string
+     * 
+     * @param str the string to reverse
+     * @return the reversed string
+     */
+    public static String reverse(String str) {
+        if (isNullOrEmpty(str)) {
+            return str;
+        }
+        return new StringBuilder(str).reverse().toString();
+    }
+}`,
+            
+            cpp: `#include <iostream>
+#include <vector>
+#include <algorithm>
+
+/**
+ * @brief A class representing a mathematical matrix
+ */
+class Matrix {
+private:
+    std::vector<std::vector<int>> data;
+    int rows;
+    int cols;
+
+public:
+    /**
+     * @brief Construct a new Matrix object
+     * 
+     * @param r Number of rows
+     * @param c Number of columns
+     */
+    Matrix(int r, int c) : rows(r), cols(c) {
+        data.resize(rows, std::vector<int>(cols, 0));
+    }
+    
+    /**
+     * @brief Get the value at a specific position
+     * 
+     * @param row Row index
+     * @param col Column index
+     * @return int Value at the position
+     */
+    int get(int row, int col) const {
+        return data[row][col];
+    }
+};`,
+            
+            typescript: `interface User {
+    id: number;
+    name: string;
+    email: string;
+    role: 'admin' | 'user' | 'moderator';
+}
+
+/**
+ * Service for managing users
+ */
+class UserService {
+    private users: User[] = [];
+    
+    /**
+     * Creates a new user
+     * @param userData User data without ID
+     * @returns The created user with assigned ID
+     */
+    createUser(userData: Omit<User, 'id'>): User {
+        const newUser: User = {
+            id: this.users.length + 1,
+            ...userData
+        };
+        
+        this.users.push(newUser);
+        return newUser;
+    }
+    
+    /**
+     * Finds a user by ID
+     * @param id User ID
+     * @returns User object or undefined if not found
+     */
+    findUserById(id: number): User | undefined {
+        return this.users.find(user => user.id === id);
+    }
+}`,
+            
+            go: `package main
+
+import (
+    "fmt"
+    "time"
+)
+
+// User represents a user in the system
+type User struct {
+    ID        int
+    Username  string
+    Email     string
+    CreatedAt time.Time
+}
+
+// UserService provides methods for user management
+type UserService struct {
+    users map[int]User
+}
+
+// NewUserService creates a new UserService
+func NewUserService() *UserService {
+    return &UserService{
+        users: make(map[int]User),
+    }
+}
+
+// CreateUser adds a new user to the system
+func (s *UserService) CreateUser(username, email string) User {
+    id := len(s.users) + 1
+    user := User{
+        ID:        id,
+        Username:  username,
+        Email:     email,
+        CreatedAt: time.Now(),
+    }
+    
+    s.users[id] = user
+    return user
+}`
+        };
+
+        // Language selection
+        document.querySelectorAll('.lang-badge').forEach(badge => {
+            badge.addEventListener('click', function() {
+                document.querySelectorAll('.lang-badge').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentLanguage = this.getAttribute('data-lang');
+            });
+        });
+
+        // Settings panel toggle
+        settingsBtn.addEventListener('click', () => {
+            settingsPanel.style.display = settingsPanel.style.display === 'none' ? 'block' : 'none';
+        });
+
+        // Load sample code
+        loadSampleBtn.addEventListener('click', () => {
+            codeInput.value = sampleCode[currentLanguage];
+        });
+
+        // Clear code input
+        clearCodeBtn.addEventListener('click', () => {
+            codeInput.value = '';
+        });
+
+        // Upload file
+        uploadFileBtn.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    codeInput.value = event.target.result;
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        // Generate documentation
+        generateDocBtn.addEventListener('click', () => {
+            const code = codeInput.value.trim();
+            if (!code) {
+                alert('Please enter some code or load a sample');
+                return;
+            }
+            
+            // Show loading overlay
+            loadingOverlay.style.display = 'flex';
+            document.querySelector('.status-indicator').classList.remove('status-ready');
+            document.querySelector('.status-indicator').classList.add('status-processing');
+            
+            // Simulate processing time
+            setTimeout(() => {
+                generateDocumentation(code, currentLanguage);
+                
+                // Hide loading overlay
+                loadingOverlay.style.display = 'none';
+                document.querySelector('.status-indicator').classList.remove('status-processing');
+                document.querySelector('.status-indicator').classList.add('status-ready');
+                
+                // Add to history
+                addToHistory(currentLanguage, 'sample.' + getFileExtension(currentLanguage));
+            }, 2000);
+        });
+
+        // Copy documentation
+        copyDocBtn.addEventListener('click', () => {
+            const activeTab = document.querySelector('.tab-pane.active').id;
+            let textToCopy = '';
+            
+            if (activeTab === 'preview') {
+                textToCopy = document.getElementById('previewOutput').innerText;
+            } else if (activeTab === 'markdown') {
+                textToCopy = document.getElementById('markdownOutput').innerText;
+            } else if (activeTab === 'html') {
+                textToCopy = document.getElementById('htmlOutput').innerText;
+            }
+            
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                alert('Documentation copied to clipboard!');
+            });
+        });
+
+        // Download documentation
+        downloadDocBtn.addEventListener('click', () => {
+            const activeTab = document.querySelector('.tab-pane.active').id;
+            let content = '';
+            let filename = 'documentation';
+            let mimeType = 'text/plain';
+            
+            if (activeTab === 'preview') {
+                content = document.getElementById('previewOutput').innerText;
+                filename += '.txt';
+            } else if (activeTab === 'markdown') {
+                content = document.getElementById('markdownOutput').innerText;
+                filename += '.md';
+                mimeType = 'text/markdown';
+            } else if (activeTab === 'html') {
+                content = document.getElementById('htmlOutput').innerText;
+                filename += '.html';
+                mimeType = 'text/html';
+            }
+            
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        });
+
+        // Generate documentation function
+        function generateDocumentation(code, language) {
+            // This is where the actual AI processing would happen
+            // For demo purposes, we'll create mock documentation
+            
+            const docStyle = document.getElementById('docStyle').value;
+            const includeExamples = document.getElementById('includeExamples').checked;
+            const includeDiagrams = document.getElementById('includeDiagrams').checked;
+            
+            // Generate preview documentation
+            const previewDoc = generatePreviewDoc(code, language, docStyle, includeExamples, includeDiagrams);
+            document.getElementById('previewOutput').innerHTML = previewDoc;
+            
+            // Generate markdown
+            const markdownDoc = generateMarkdownDoc(code, language, docStyle, includeExamples);
+            document.getElementById('markdownOutput').innerText = markdownDoc;
+            
+            // Generate HTML
+            const htmlDoc = generateHtmlDoc(code, language, docStyle, includeExamples);
+            document.getElementById('htmlOutput').innerText = htmlDoc;
+        }
+
+        // Generate preview documentation
+        function generatePreviewDoc(code, language, style, includeExamples, includeDiagrams) {
+            let doc = '<div class="doc-template">';
+            doc += `<h2>Code Documentation</h2>`;
+            doc += `<p><strong>Language:</strong> ${language.charAt(0).toUpperCase() + language.slice(1)}</p>`;
+            doc += `<p><strong>Analysis Date:</strong> ${new Date().toLocaleDateString()}</p>`;
+            
+            if (style === 'comprehensive') {
+                doc += `<h3>Overview</h3>`;
+                doc += `<p>This code implements a set of utilities and classes for data processing and management. The implementation follows best practices for ${language} development.</p>`;
+                
+                doc += `<h3>Components</h3>`;
+                doc += `<ul>`;
+                doc += `<li><strong>Utility Functions:</strong> Helper functions for common operations</li>`;
+                doc += `<li><strong>Main Class:</strong> Core class with methods for data manipulation</li>`;
+                doc += `<li><strong>Error Handling:</strong> Robust error handling for edge cases</li>`;
+                doc += `</ul>`;
+                
+                if (includeExamples) {
+                    doc += `<h3>Usage Examples</h3>`;
+                    doc += `<div class="code-example">`;
+                    doc += `<pre><code>// Example usage
+const instance = new ClassName();
+const result = instance.methodName(param1, param2);
+console.log(result);</code></pre>`;
+                    doc += `</div>`;
+                }
+                
+                if (includeDiagrams) {
+                    doc += `<h3>Architecture Diagram</h3>`;
+                    doc += `<div class="text-center p-3">`;
+                    doc += `<i class="fas fa-project-diagram" style="font-size: 4rem; color: var(--primary-color);"></i>`;
+                    doc += `<p class="mt-2">Architecture diagram would be generated here based on code structure</p>`;
+                    doc += `</div>`;
+                }
+            } else if (style === 'concise') {
+                doc += `<h3>Summary</h3>`;
+                doc += `<p>This ${language} code provides core functionality for data processing with a clean API design.</p>`;
+            } else if (style === 'api') {
+                doc += `<h3>API Reference</h3>`;
+                doc += `<table class="table table-dark table-striped">`;
+                doc += `<thead><tr><th>Method</th><th>Parameters</th><th>Returns</th><th>Description</th></tr></thead>`;
+                doc += `<tbody>`;
+                doc += `<tr><td>methodName</td><td>param1, param2</td><td>ResultType</td><td>Processes the input data</td></tr>`;
+                doc += `</tbody></table>`;
+            } else if (style === 'tutorial') {
+                doc += `<h3>Getting Started</h3>`;
+                doc += `<p>Follow these steps to use this code in your project:</p>`;
+                doc += `<ol>`;
+                doc += `<li>Import the necessary modules</li>`;
+                doc += `<li>Create an instance of the main class</li>`;
+                doc += `<li>Call the appropriate methods</li>`;
+                doc += `<li>Handle the results</li>`;
+                doc += `</ol>`;
+            }
+            
+            doc += `</div>`;
+            return doc;
+        }
+
+        // Generate markdown documentation
+        function generateMarkdownDoc(code, language, style, includeExamples) {
+            let doc = `# Code Documentation\n\n`;
+            doc += `**Language:** ${language.charAt(0).toUpperCase() + language.slice(1)}\n\n`;
+            doc += `**Analysis Date:** ${new Date().toLocaleDateString()}\n\n`;
+            
+            if (style === 'comprehensive') {
+                doc += `## Overview\n\n`;
+                doc += `This code implements a set of utilities and classes for data processing and management. The implementation follows best practices for ${language} development.\n\n`;
+                
+                doc += `## Components\n\n`;
+                doc += `- **Utility Functions:** Helper functions for common operations\n`;
+                doc += `- **Main Class:** Core class with methods for data manipulation\n`;
+                doc += `- **Error Handling:** Robust error handling for edge cases\n\n`;
+                
+                if (includeExamples) {
+                    doc += `## Usage Examples\n\n`;
+                    doc += `\`\`\`${language}\n`;
+                    doc += `// Example usage\n`;
+                    doc += `const instance = new ClassName();\n`;
+                    doc += `const result = instance.methodName(param1, param2);\n`;
+                    doc += `console.log(result);\n`;
+                    doc += `\`\`\`\n\n`;
+                }
+            } else if (style === 'api') {
+                doc += `## API Reference\n\n`;
+                doc += `| Method | Parameters | Returns | Description |\n`;
+                doc += `|--------|------------|---------|-------------|\n`;
+                doc += `| methodName | param1, param2 | ResultType | Processes the input data |\n\n`;
+            }
+            
+            return doc;
+        }
+
+        // Generate HTML documentation
+        function generateHtmlDoc(code, language, style, includeExamples) {
+            let doc = `<!DOCTYPE html>\n<html lang="en">\n<head>\n`;
+            doc += `<meta charset="UTF-8">\n`;
+            doc += `<meta name="viewport" content="width=device-width, initial-scale=1.0">\n`;
+            doc += `<title>Code Documentation</title>\n`;
+            doc += `<style>\n`;
+            doc += `body { font-family: Arial, sans-serif; line-height: 1.6; margin: 0; padding: 20px; color: #333; }\n`;
+            doc += `h1, h2, h3 { color: #2c3e50; }\n`;
+            doc += `code { background-color: #f8f9fa; padding: 2px 4px; border-radius: 3px; }\n`;
+            doc += `pre { background-color: #f8f9fa; padding: 15px; border-radius: 5px; overflow-x: auto; }\n`;
+            doc += `</style>\n</head>\n<body>\n`;
+            
+            doc += `<h1>Code Documentation</h1>\n`;
+            doc += `<p><strong>Language:</strong> ${language.charAt(0).toUpperCase() + language.slice(1)}</p>\n`;
+            doc += `<p><strong>Analysis Date:</strong> ${new Date().toLocaleDateString()}</p>\n`;
+            
+            if (style === 'comprehensive') {
+                doc += `<h2>Overview</h2>\n`;
+                doc += `<p>This code implements a set of utilities and classes for data processing and management. The implementation follows best practices for ${language} development.</p>\n`;
+                
+                doc += `<h2>Components</h2>\n`;
+                doc += `<ul>\n`;
+                doc += `<li><strong>Utility Functions:</strong> Helper functions for common operations</li>\n`;
+                doc += `<li><strong>Main Class:</strong> Core class with methods for data manipulation</li>\n`;
+                doc += `<li><strong>Error Handling:</strong> Robust error handling for edge cases</li>\n`;
+                doc += `</ul>\n`;
+                
+                if (includeExamples) {
+                    doc += `<h2>Usage Examples</h2>\n`;
+                    doc += `<pre><code class="language-${language}">`;
+                    doc += `// Example usage\n`;
+                    doc += `const instance = new ClassName();\n`;
+                    doc += `const result = instance.methodName(param1, param2);\n`;
+                    doc += `console.log(result);`;
+                    doc += `</code></pre>\n`;
+                }
+            }
+            
+            doc += `</body>\n</html>`;
+            return doc;
+        }
+
+        // Add to history
+        function addToHistory(language, filename) {
+            const now = new Date();
+            const historyItem = {
+                date: now.toLocaleDateString() + ' ' + now.toLocaleTimeString(),
+                language: language,
+                filename: filename
+            };
+            
+            documentationHistory.unshift(historyItem);
+            if (documentationHistory.length > 10) {
+                documentationHistory.pop();
+            }
+            
+            updateHistoryTable();
+        }
+
+        // Update history table
+        function updateHistoryTable() {
+            if (documentationHistory.length === 0) {
+                historyTable.innerHTML = '<tr><td colspan="4" class="text-center text-muted">No documentation history yet. Generate your first documentation to see it here!</td></tr>';
+                return;
+            }
+            
+            historyTable.innerHTML = '';
+            documentationHistory.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.date}</td>
+                    <td>${item.language.charAt(0).toUpperCase() + item.language.slice(1)}</td>
+                    <td>${item.filename}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-light me-1" onclick="loadHistoryItem('${item.date}')">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteHistoryItem('${item.date}')">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                historyTable.appendChild(row);
+            });
+        }
+
+        // Helper functions
+        function getFileExtension(language) {
+            const extensions = {
+                javascript: 'js',
+                typescript: 'ts',
+                python: 'py',
+                java: 'java',
+                cpp: 'cpp',
+                go: 'go'
+            };
+            return extensions[language] || 'txt';
+        }
+
+        // Make these functions globally accessible
+        window.loadHistoryItem = function(date) {
+            // In a real implementation, this would load the specific history item
+            alert('Loading history item from ' + date);
+        };
+
+        window.deleteHistoryItem = function(date) {
+            documentationHistory = documentationHistory.filter(item => item.date !== date);
+            updateHistoryTable();
+        };
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', () => {
+            // Load sample code on page load
+            codeInput.value = sampleCode.javascript;
+        });
+    </script>
+</body>
+</html>
